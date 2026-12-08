@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>校園體適能運動打卡系統</title>
+  <style>
+    :root {
+      --primary: #10b981;       /* 薄荷綠 */
+      --primary-dark: #059669;
+      --accent: #f97316;        /* 活力橘 */
+      --bg: #f0fdf4;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
+    body { background: linear-gradient(180deg, #dcfce7 0%, #f8fafc 300px); color: var(--text); min-height: 100vh; padding: 16px 14px 40px; }
+    .container { max-width: 480px; margin: 0 auto; }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 18px; }
+    .header h1 { font-size: 1.45rem; color: #065f46; font-weight: 800; letter-spacing: 0.5px; }
+    .rules-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+    .rule-pill { background: #ffffff; border: 1px solid #a7f3d0; color: #047857; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+    .rule-pill.orange { border-color: #fed7aa; color: #c2410c; background: #fff7ed; }
+
+    /* QR 鎖定提示條 */
+    .qr-banner { background: #ecfdf5; border: 1.5px solid var(--primary); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; display: none; align-items: center; justify-content: space-between; gap: 8px; }
+    .qr-banner.show { display: flex; }
+    .qr-banner-text { font-size: 0.88rem; color: #065f46; font-weight: 700; }
+    .qr-unlock-btn { background: none; border: none; color: var(--muted); font-size: 0.78rem; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+
+    /* Card */
+    .card { background: var(--card); border-radius: 16px; padding: 18px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05); margin-bottom: 14px; }
+    .card-title { font-size: 0.98rem; font-weight: 700; color: #111827; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+
+    /* Form */
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.95rem; background: #fff; color: var(--text); transition: border-color 0.2s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    input:disabled, select:disabled { background: #f3f4f6; color: #4b5563; cursor: not-allowed; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* 查詢點數狀態列 */
+    .status-btn { background: #f0fdf4; color: #047857; border: 1px solid #6ee7b7; padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .status-box { display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; }
+    .status-box.show { display: block; }
+    .active-tag { display: inline-block; margin-top: 6px; background: #fef3c7; color: #b45309; font-weight: 700; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #e2e8f0; padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+    .tab-btn { border: none; background: transparent; padding: 10px 8px; border-radius: 9px; font-size: 0.92rem; font-weight: 700; color: #475569; cursor: pointer; transition: all 0.2s; }
+    .tab-btn.active { background: #ffffff; color: #065f46; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* 提示框與預覽 */
+    .info-tip { background: #fff7ed; border-left: 4px solid var(--accent); padding: 10px 12px; border-radius: 8px; font-size: 0.83rem; color: #9a3412; margin-bottom: 14px; line-height: 1.5; }
+    .calc-preview { font-size: 0.82rem; color: #059669; font-weight: 700; margin-top: 5px; }
+
+    /* 圖片上傳區 */
+    .upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: #f8fafc; transition: border-color 0.2s; }
+    .upload-box:hover { border-color: var(--primary); }
+    .upload-box input { display: none; }
+    #previewImg { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 10px; display: none; object-fit: contain; }
+
+    /* 主要按鈕 */
+    .submit-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 800;
+      color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); transition: transform 0.1s, opacity 0.2s;
+    }
+    .submit-btn.orange { background: linear-gradient(135deg, #fb923c, var(--accent)); box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); }
+    .submit-btn:active { transform: scale(0.98); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* 結果驗證憑證彈窗 */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none;
+      align-items: center; justify-content: center; padding: 20px; z-index: 999;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-card { background: #fff; width: 100%; max-width: 400px; border-radius: 20px; padding: 22px; text-align: center; animation: pop 0.2s ease-out; }
+    @keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-title { font-size: 1.25rem; font-weight: 800; color: #065f46; margin-bottom: 8px; }
+    .modal-title.error { color: var(--danger); }
+    .modal-msg { font-size: 0.9rem; color: #374151; line-height: 1.5; margin-bottom: 14px; }
+    .receipt { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; text-align: left; font-size: 0.85rem; margin-bottom: 16px; }
+    .receipt-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
+    .receipt-row:last-child { border-bottom: none; }
+    .progress-wrap { margin-top: 10px; }
+    .progress-bar { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.4s; }
+    .live-clock { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🏃 校園體適能運動打卡</h1>
+      <div class="rules-bar">
+        <span class="rule-pill">跑步 1000m＝1點</span>
+        <span class="rule-pill">球類 40分＝1點</span>
+        <span class="rule-pill">游泳 30分＝1點</span>
+        <span class="rule-pill orange">每人每日上限 3 點</span>
+      </div>
+    </div>
+
+    <!-- 掃描 QR Code 後自動顯示 -->
+    <div id="qrBanner" class="qr-banner">
+      <div id="qrBannerText" class="qr-banner-text"></div>
+      <button type="button" class="qr-unlock-btn" onclick="unlockQR()">切換其他項目</button>
+    </div>
+
+    <!-- 共用基本資料（自動記憶於手機） -->
+    <div class="card">
+      <div class="card-title">
+        <span>👤 師生基本資料（自動記憶）</span>
+        <button type="button" class="status-btn" onclick="checkMyStatus()">🔍 查今日點數</button>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label for="studentId">學號 ／ 教職員編號 *</label>
+          <input type="text" id="studentId" placeholder="例如 B11201001" required>
+        </div>
+        <div class="form-group">
+          <label for="userName">姓名 *</label>
+          <input type="text" id="userName" placeholder="請輸入真實姓名" required>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="userDept">班級 ／ 系所 ／ 處室 *</label>
+        <input type="text" id="userDept" placeholder="例如 資工二乙 / 體育室" required>
+      </div>
+      <div id="statusBox" class="status-box"></div>
+    </div>
+
+    <!-- 雙軌切換頁籤 -->
+    <div class="tabs">
+      <button type="button" id="tabVenueBtn" class="tab-btn active" onclick="switchTab('venue')">🏀 場地簽到／簽退</button>
+      <button type="button" id="tabRunBtn" class="tab-btn" onclick="switchTab('run')">🏃 跑步截圖上傳</button>
+    </div>
+
+    <!-- 頁籤 1：場地打卡（球類 / 游泳） -->
+    <div id="panelVenue" class="card tab-panel active">
+      <div class="form-group">
+        <label for="sportSelect">運動項目 *</label>
+        <select id="sportSelect" onchange="updateVenueRuleTip()">
+          <option value="籃球">🏀 籃球（40 分鐘＝1 點）</option>
+          <option value="排球">🏐 排球（40 分鐘＝1 點）</option>
+          <option value="羽球">🏸 羽球（40 分鐘＝1 點）</option>
+          <option value="桌球">🏓 桌球（40 分鐘＝1 點）</option>
+          <option value="游泳">🏊 游泳（30 分鐘＝1 點）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="venueName">場地名稱</label>
+        <input type="text" id="venueName" placeholder="掃描場地 QR 會自動帶入">
+      </div>
+      <div id="venueRuleTip" class="info-tip">
+        首次掃碼按下按鈕即為「<strong>開始運動（簽到）</strong>」；運動結束後請再掃一次同場地 QR 按下按鈕完成「<strong>結束運動（簽退）</strong>」，系統將自動計算時長與點數。
+      </div>
+      <button type="button" id="venueSubmitBtn" class="submit-btn" onclick="submitVenue()">
+        📍 立即簽到 ／ 結束簽退
+      </button>
+    </div>
+
+    <!-- 頁籤 2：跑步上傳 -->
+    <div id="panelRun" class="card tab-panel">
+      <div class="form-group">
+        <label for="runDate">跑步日期 *</label>
+        <input type="date" id="runDate">
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label for="runDistance">距離（公里 km）*</label>
+          <input type="number" id="runDistance" step="0.01" min="0.1" placeholder="例：2.5" oninput="updateRunPreview()">
+        </div>
+        <div class="form-group">
+          <label for="runDuration">運動時間（分鐘）*</label>
+          <input type="number" id="runDuration" step="1" min="1" placeholder="例：18">
+        </div>
+      </div>
+      <div id="runCalcPreview" class="calc-preview" style="margin-bottom:12px;">每滿 1 公里（1,000 公尺）可得 1 點</div>
+
+      <div class="form-group">
+        <label>上傳手機跑步 App 紀錄截圖 *（如 NRC、Strava、Apple 健身）</label>
+        <div class="upload-box" onclick="document.getElementById('runFile').click()">
+          <div id="uploadHint" style="color:#64748b; font-size:0.88rem;">📸 點擊選擇或拍攝跑步紀錄截圖</div>
+          <input type="file" id="runFile" accept="image/*" onchange="handleImageSelect(event)">
+          <img id="previewImg" alt="跑步截圖預覽">
+        </div>
+      </div>
+
+      <button type="button" id="runSubmitBtn" class="submit-btn orange" onclick="submitRun()">
+        📤 上傳跑步資料並領點
+      </button>
+    </div>
+  </div>
+
+  <!-- 驗證結果憑證彈窗 -->
+  <div id="resultModal" class="modal-overlay">
+    <div class="modal-card">
+      <div id="modalTitle" class="modal-title"></div>
+      <div id="modalMsg" class="modal-msg"></div>
+      <div id="modalReceipt" class="receipt" style="display:none;"></div>
+      <div id="liveClock" class="live-clock"></div>
+      <button type="button" class="submit-btn" onclick="closeModal()">我知道了</button>
+    </div>
+  </div>
+
+  <script>
+    // ★★★ 請將部署 Google Apps Script 後取得的「網頁應用程式網址」貼在下方引號內 ★★★
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwgzqmOlp3SKQWcuyQnDDA0e7K42-uKWXIxH3J5LrQ6_I1t4DqtpjUin16KHizBPOg/exec';
+
+    let compressedBase64 = '';
+    let clockTimer = null;
+
+    // 初始化：讀取記憶資料、設定今天日期、解析 QR Code 網址參數
+    window.addEventListener('DOMContentLoaded', () => {
+      // 載入 localStorage 自動填寫
+      const saved = JSON.parse(localStorage.getItem('campus_fitness_user') || '{}');
+      if (saved.studentId) document.getElementById('studentId').value = saved.studentId;
+      if (saved.name) document.getElementById('userName').value = saved.name;
+      if (saved.dept) document.getElementById('userDept').value = saved.dept;
+
+      // 設定跑步日期預設為今天
+      const today = new Date().toLocaleDateString('en-CA');
+      const runDateEl = document.getElementById('runDate');
+      runDateEl.value = today;
+      runDateEl.max = today;
+
+      // 解析 QR Code 網址參數，例如 ?mode=venue&sport=籃球&venue=室外籃球場A 或 ?mode=run
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get('mode');
+      const sport = params.get('sport');
+      const venue = params.get('venue');
+
+      if (mode === 'run') {
+        switchTab('run');
+        showQRBanner('🏃 已透過 QR Code 開啟：跑步截圖上傳');
+      } else if (sport) {
+        switchTab('venue');
+        const selectEl = document.getElementById('sportSelect');
+        const venueEl = document.getElementById('venueName');
+        const validSports = ['籃球', '排球', '羽球', '桌球', '游泳'];
+
+        if (validSports.includes(sport)) {
+          selectEl.value = sport;
+          selectEl.disabled = true;
+        }
+        if (venue) {
+          venueEl.value = venue;
+          venueEl.disabled = true;
+        }
+        showQRBanner(`📍 已鎖定場地：${venue || sport}（${sport}）`);
+        updateVenueRuleTip();
+      }
+    });
+
+    function showQRBanner(text) {
+      document.getElementById('qrBannerText').textContent = text;
+      document.getElementById('qrBanner').classList.add('show');
+    }
+
+    function unlockQR() {
+      document.getElementById('sportSelect').disabled = false;
+      document.getElementById('venueName').disabled = false;
+      document.getElementById('qrBanner').classList.remove('show');
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabVenueBtn').classList.toggle('active', tab === 'venue');
+      document.getElementById('tabRunBtn').classList.toggle('active', tab === 'run');
+      document.getElementById('panelVenue').classList.toggle('active', tab === 'venue');
+      document.getElementById('panelRun').classList.toggle('active', tab === 'run');
+    }
+
+    function updateVenueRuleTip() {
+      const sport = document.getElementById('sportSelect').value;
+      const mins = sport === '游泳' ? 30 : 40;
+      document.getElementById('venueRuleTip').innerHTML =
+        `【${sport}】每滿 <strong>${mins} 分鐘＝1 點</strong>。<br>首次按下為「<strong>簽到開始計時</strong>」，結束後再掃一次 QR 按下即「<strong>簽退結算點數</strong>」。`;
+    }
+
+    function updateRunPreview() {
+      const km = parseFloat(document.getElementById('runDistance').value);
+      const previewEl = document.getElementById('runCalcPreview');
+      if (!isNaN(km) && km > 0) {
+        const meters = Math.round(km * 1000).toLocaleString();
+        const pts = Math.floor(km);
+        previewEl.textContent = `約 ${meters} 公尺 ｜ 換算 ${pts} 點（受每日上限 3 點規範）`;
+      } else {
+        previewEl.textContent = '每滿 1 公里（1,000 公尺）可得 1 點';
+      }
+    }
+
+    // 儲存並取得共用基本資料
+    function getAndSaveUser() {
+      const studentId = document.getElementById('studentId').value.trim().toUpperCase();
+      const name = document.getElementById('userName').value.trim();
+      const dept = document.getElementById('userDept').value.trim();
+
+      if (!studentId || !name || !dept) {
+        showModal(false, '資料未填寫完整', '請先填寫「學號／教職員編號」、「姓名」與「班級／系所」。');
+        return null;
+      }
+      localStorage.setItem('campus_fitness_user', JSON.stringify({ studentId, name, dept }));
+      return { studentId, name, dept };
+    }
+
+    // 前端壓縮跑步截圖（寬度上限 1000px，壓縮率 0.7）
+    function handleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 1000;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          compressedBase64 = dataUrl.split(',')[1];
+
+          const previewImg = document.getElementById('previewImg');
+          previewImg.src = dataUrl;
+          previewImg.style.display = 'inline-block';
+          document.getElementById('uploadHint').textContent = '✅ 已選擇截圖（點此可重新更換）';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 呼叫 GAS 後端 API
+    async function callAPI(payload) {
+      if (!GAS_API_URL || GAS_API_URL.includes('請貼上您的')) {
+        throw new Error('尚未設定後端網址，請先部署 Google Apps Script 並填入 GAS_API_URL。');
+      }
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    // 查詢個人今日點數與進行中打卡
+    async function checkMyStatus() {
+      const studentId = document.getElementById('studentId').value.trim().toUpperCase();
+      if (!studentId) {
+        showModal(false, '請輸入學號', '查詢點數前，請先填寫您的學號／教職員編號。');
+        return;
+      }
+      const box = document.getElementById('statusBox');
+      box.classList.add('show');
+      box.innerHTML = '⏳ 正在查詢您的點數與簽到狀態...';
+
+      try {
+        const res = await callAPI({ action: 'status', studentId });
+        if (!res.success) {
+          box.innerHTML = `❌ ${res.message}`;
+          return;
+        }
+        let html = `<div>今日已得：<strong>${res.todayPoints} / ${res.dailyLimit} 點</strong> ｜ 累計總點數：<strong>${res.totalPoints} 點</strong></div>`;
+        if (res.activeSession) {
+          html += `<div class="active-tag">⏱️ 進行中：【${res.activeSession.venue}（${res.activeSession.sport}）】已於 ${res.activeSession.checkinTime} 簽到</div>`;
+        }
+        box.innerHTML = html;
+      } catch (err) {
+        box.innerHTML = `❌ 查詢失敗：${err.message}`;
+      }
+    }
+
+    // 送出場地簽到／簽退
+    async function submitVenue() {
+      const user = getAndSaveUser();
+      if (!user) return;
+
+      const btn = document.getElementById('venueSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 處理中，請稍候...';
+
+      try {
+        const res = await callAPI({
+          action: 'venue',
+          ...user,
+          sport: document.getElementById('sportSelect').value,
+          venue: document.getElementById('venueName').value.trim()
+        });
+        showModal(res.success, res.title || (res.success ? '完成' : '無法完成打卡'), res.message, res.detail);
+      } catch (err) {
+        showModal(false, '連線異常', err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📍 立即簽到 ／ 結束簽退';
+      }
+    }
+
+    // 送出跑步上傳
+    async function submitRun() {
+      const user = getAndSaveUser();
+      if (!user) return;
+
+      const runDate = document.getElementById('runDate').value;
+      const distanceKm = document.getElementById('runDistance').value;
+      const durationMin = document.getElementById('runDuration').value;
+
+      if (!runDate || !distanceKm || !durationMin) {
+        showModal(false, '欄位未填寫完整', '請輸入跑步日期、距離（公里）與時間（分鐘）。');
+        return;
+      }
+      if (!compressedBase64) {
+        showModal(false, '請上傳截圖', '請選擇一張手機跑步 App 的運動紀錄截圖。');
+        return;
+      }
+
+      const btn = document.getElementById('runSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 上傳截圖與驗證中...';
+
+      try {
+        const res = await callAPI({
+          action: 'run',
+          ...user,
+          runDate,
+          distanceKm,
+          durationMin,
+          imageBase64: compressedBase64
+        });
+        showModal(res.success, res.title || (res.success ? '上傳成功' : '上傳失敗'), res.message, res.detail);
+        if (res.success) {
+          document.getElementById('runDistance').value = '';
+          document.getElementById('runDuration').value = '';
+          document.getElementById('runFile').value = '';
+          document.getElementById('previewImg').style.display = 'none';
+          document.getElementById('uploadHint').textContent = '📸 點擊選擇或拍攝跑步紀錄截圖';
+          compressedBase64 = '';
+          updateRunPreview();
+        }
+      } catch (err) {
+        showModal(false, '上傳失敗', err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📤 上傳跑步資料並領點';
+      }
+    }
+
+    // 顯示驗證憑證彈窗
+    function showModal(isSuccess, title, message, detail) {
+      const titleEl = document.getElementById('modalTitle');
+      titleEl.textContent = title;
+      titleEl.className = 'modal-title' + (isSuccess ? '' : ' error');
+      document.getElementById('modalMsg').textContent = message;
+
+      const receiptEl = document.getElementById('modalReceipt');
+      if (isSuccess && detail) {
+        const pct = Math.min(100, Math.round((detail.todayPoints / detail.dailyLimit) * 100));
+        receiptEl.style.display = 'block';
+        receiptEl.innerHTML = `
+          <div class="receipt-row"><span>師生</span><strong>${detail.name}（${detail.studentId}）</strong></div>
+          <div class="receipt-row"><span>項目／場地</span><strong>${detail.sport}｜${detail.venue}</strong></div>
+          ${detail.duration ? `<div class="receipt-row"><span>本次時長</span><strong>${detail.duration}</strong></div>` : ''}
+          <div class="receipt-row"><span>本次獲得</span><strong style="color:#059669;">+${detail.earnedPoints} 點</strong></div>
+          <div class="receipt-row"><span>累計總點數</span><strong>${detail.totalPoints} 點</strong></div>
+          <div class="progress-wrap">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+              <span>當日點數進度</span><strong>${detail.todayPoints} / ${detail.dailyLimit} 點</strong>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      } else {
+        receiptEl.style.display = 'none';
+      }
+
+      clearInterval(clockTimer);
+      const updateClock = () => {
+        document.getElementById('liveClock').textContent = '驗證時間：' + new Date().toLocaleString('zh-TW', { hour12: false });
+      };
+      updateClock();
+      clockTimer = setInterval(updateClock, 1000);
+      document.getElementById('resultModal').classList.add('show');
+    }
+
+    function closeModal() {
+      clearInterval(clockTimer);
+      document.getElementById('resultModal').classList.remove('show');
+    }
+  </script>
+</body>
+</html>
