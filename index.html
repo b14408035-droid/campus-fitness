@@ -117,7 +117,7 @@
       <div class="rules-bar">
         <span class="rule-pill">跑步 1000m＝1點</span>
         <span class="rule-pill">球類 40分＝1點</span>
-        <span class="rule-pill">游泳 30分＝1點</span>
+        <span class="rule-pill">游泳 40分＝1點</span>
         <span class="rule-pill orange">每人每日上限 3 點（審核制）</span>
       </div>
     </div>
@@ -166,7 +166,7 @@
           <option value="排球">🏐 排球（40 分鐘＝1 點）</option>
           <option value="羽球">🏸 羽球（40 分鐘＝1 點）</option>
           <option value="桌球">🏓 桌球（40 分鐘＝1 點）</option>
-          <option value="游泳">🏊 游泳（30 分鐘＝1 點）</option>
+          <option value="游泳">🏊 游泳（40 分鐘＝1 點）</option>
         </select>
       </div>
       <div class="form-group">
@@ -221,7 +221,7 @@
           <strong>1. 各項目集點標準：</strong><br>
           • 跑步：每滿 <strong>1,000 公尺（1 km）</strong> 換算 1 點（未滿 1 公里不計點）。<br>
           • 籃球／排球／羽球／桌球：運動每滿 <strong>40 分鐘</strong> 換算 1 點。<br>
-          • 游泳：運動每滿 <strong>30 分鐘</strong> 換算 1 點。
+          • 游泳：運動每滿 <strong>40 分鐘</strong> 換算 1 點。
         </li>
         <li class="warn">
           <strong>2. 每日獲得點數上限（最多 3 點）：</strong><br>
@@ -319,7 +319,7 @@
 
     function updateVenueRuleTip() {
       const sport = document.getElementById('sportSelect').value;
-      const mins = sport === '游泳' ? 30 : 40;
+      const mins = sport === '游泳' ? 40 : 40;
       document.getElementById('venueRuleTip').innerHTML =
         `【${sport}】每滿 <strong>${mins} 分鐘＝1 點</strong>（每日上限 3 點）。<br>首次按下為「<strong>簽到開始計時</strong>」，結束後再掃一次 QR 按下即「<strong>簽退送交審核</strong>」。`;
     }
