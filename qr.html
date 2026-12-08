@@ -15,13 +15,14 @@
       padding: 20px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
     }
     .control-panel h1 { font-size: 1.3rem; color: #065f46; margin-bottom: 12px; }
-    .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+    .form-row label { font-size: 0.9rem; font-weight: 700; color: #334155; }
     .form-row input, .form-row select {
-      padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem;
+      padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem;
     }
     .form-row input[type="text"] { flex: 1; min-width: 180px; }
     .btn {
-      padding: 10px 16px; border: none; border-radius: 10px; font-size: 0.95rem;
+      padding: 9px 16px; border: none; border-radius: 10px; font-size: 0.95rem;
       font-weight: 700; cursor: pointer; color: #fff; background: #10b981;
     }
     .btn.print { background: #f97316; }
@@ -30,11 +31,11 @@
     /* 圖卡網格區 */
     .grid {
       max-width: 900px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
     }
     .poster-card {
       background: #ffffff; border: 3px solid #10b981; border-radius: 20px;
-      padding: 22px 18px; text-align: center; position: relative;
+      padding: 18px 16px; text-align: center; position: relative;
       break-inside: avoid; page-break-inside: avoid;
     }
     .del-btn {
@@ -43,138 +44,24 @@
     }
     .sport-badge {
       display: inline-block; background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;
-      font-size: 0.9rem; font-weight: 800; padding: 4px 14px; border-radius: 999px; margin-bottom: 10px;
+      font-size: 0.86rem; font-weight: 800; padding: 3px 12px; border-radius: 999px; margin-bottom: 8px;
     }
     .sport-badge.run { background: #fff7ed; color: #c2410c; border-color: #fdba74; }
+    .slogan-text {
+      font-size: 1.02rem; font-weight: 800; color: #059669; letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
     .venue-title {
-      font-size: 1.85rem; font-weight: 900; color: #0f172a; letter-spacing: 1px;
-      margin-bottom: 14px; line-height: 1.25;
+      font-size: 1.8rem; font-weight: 900; color: #0f172a; letter-spacing: 1px;
+      margin-bottom: 12px; line-height: 1.25;
     }
     .qr-wrap {
-      display: inline-flex; padding: 12px; background: #ffffff;
-      border: 1.5px solid #e2e8f0; border-radius: 14px; margin-bottom: 14px;
+      display: inline-flex; padding: 10px; background: #ffffff;
+      border: 1.5px solid #e2e8f0; border-radius: 14px; margin-bottom: 12px;
     }
-    .card-footer { font-size: 0.88rem; color: #334155; font-weight: 600; line-height: 1.5; }
-    .card-footer span { color: #dc2626; font-weight: 800; }
+    .card-footer { font-size: 0.86rem; color: #334155; font-weight: 600; line-height: 1.55; }
+    .card-footer .limit-tag {
+      display: inline-block; margin-top: 3px; color: #dc2626; font-weight: 800; font-size: 0.92rem;
+    }
 
     @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
-    @media print {
-      body { background: #ffffff; padding: 0; }
-      .control-panel, .del-btn { display: none !important; }
-      .grid { max-width: 100%; gap: 14px; }
-      .poster-card { border-width: 2.5px; padding: 16px 12px; }
-    }
-  </style>
-</head>
-<body>
-  <div class="control-panel">
-    <h1>🖨️ 校園體適能｜場地 QR Code 圖卡產生器</h1>
-    <div class="form-row">
-      <input type="text" id="baseUrlInput" placeholder="打卡網頁網址（自動偵測）">
-      <button type="button" class="btn" onclick="renderAll()">更新網址</button>
-      <button type="button" class="btn print" onclick="window.print()">🖨️ 列印全部圖卡 / 另存 PDF</button>
-    </div>
-    <div class="form-row">
-      <select id="newSport">
-        <option value="籃球">籃球（40分=1點）</option>
-        <option value="排球">排球（40分=1點）</option>
-        <option value="羽球">羽球（40分=1點）</option>
-        <option value="桌球">桌球（40分=1點）</option>
-        <option value="游泳">游泳（30分=1點）</option>
-        <option value="跑步">跑步（1000m=1點）</option>
-      </select>
-      <input type="text" id="newVenue" placeholder="輸入新場地名稱，例如：室外籃球場B">
-      <button type="button" class="btn" onclick="addVenue()">➕ 新增場地卡</button>
-    </div>
-    <div class="hint">提示：點擊列印時，建議在列印設定勾選「背景圖形」，即可保留完整色塊與邊框。</div>
-  </div>
-
-  <div id="cardsGrid" class="grid"></div>
-
-  <script>
-    // 預設常見場地清單（可直接於網頁上增刪）
-    let venues = [
-      { sport: '籃球', venue: '室外籃球場 A' },
-      { sport: '排球', venue: '室內排球場' },
-      { sport: '羽球', venue: '室外羽球場' },
-      { sport: '桌球', venue: '體育館桌球室' },
-      { sport: '游泳', venue: '校園游泳池' },
-      { sport: '跑步', venue: '跑步紀錄上傳區' }
-    ];
-
-    const RULES_MAP = {
-      '籃球': '🏀 籃球｜每滿 40 分鐘 1 點',
-      '排球': '🏐 排球｜每滿 40 分鐘 1 點',
-      '羽球': '🏸 羽球｜每滿 40 分鐘 1 點',
-      '桌球': '🏓 桌球｜每滿 40 分鐘 1 點',
-      '游泳': '🏊 游泳｜每滿 30 分鐘 1 點',
-      '跑步': '🏃 跑步｜每滿 1,000 公尺 1 點'
-    };
-
-    window.addEventListener('DOMContentLoaded', () => {
-      // 若已部署在 GitHub Pages，自動抓同資料夾的 index.html 網址
-      const detectedUrl = window.location.protocol.startsWith('http')
-        ? new URL('./', window.location.href).href
-        : 'https://b14406025-droid.github.io/campus-fitness/';
-      document.getElementById('baseUrlInput').value = detectedUrl;
-      renderAll();
-    });
-
-    function addVenue() {
-      const sport = document.getElementById('newSport').value;
-      const venueInput = document.getElementById('newVenue');
-      const venue = venueInput.value.trim();
-      if (!venue) {
-        alert('請先輸入場地名稱！');
-        return;
-      }
-      venues.push({ sport, venue });
-      venueInput.value = '';
-      renderAll();
-    }
-
-    function removeVenue(index) {
-      venues.splice(index, 1);
-      renderAll();
-    }
-
-    function renderAll() {
-      let baseUrl = document.getElementById('baseUrlInput').value.trim();
-      if (!baseUrl.endsWith('/')) baseUrl += '/';
-
-      const grid = document.getElementById('cardsGrid');
-      grid.innerHTML = '';
-
-      venues.forEach((item, idx) => {
-        const isRun = item.sport === '跑步';
-        const params = isRun
-          ? new URLSearchParams({ mode: 'run' })
-          : new URLSearchParams({ sport: item.sport, venue: item.venue });
-        const targetUrl = `${baseUrl}?${params.toString()}`;
-
-        const card = document.createElement('div');
-        card.className = 'poster-card';
-        card.innerHTML = `
-          <button type="button" class="del-btn" title="刪除此卡" onclick="removeVenue(${idx})">×</button>
-          <div class="sport-badge ${isRun ? 'run' : ''}">${RULES_MAP[item.sport] || item.sport}</div>
-          <div class="venue-title">${item.venue}</div>
-          <div class="qr-wrap" id="qr-${idx}"></div>
-          <div class="card-footer">
-            ${isRun
-              ? '掃碼上傳手機跑步 App 截圖<br><span>每人每日上限 3 點</span>'
-              : '開始運動掃一次「簽到」<br>結束請再掃<span>同一張 QR</span>「簽退」'}
-          </div>
-        `;
-        grid.appendChild(card);
-
-        new QRCode(document.getElementById(`qr-${idx}`), {
-          text: targetUrl,
-          width: 185,
-          height: 185,
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      });
-    }
-  </script>
-</body>
-</html>
