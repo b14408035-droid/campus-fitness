@@ -383,7 +383,7 @@
     }
 
     async function callAPI(payload) {
-      if (!GAS_API_URL || GAS_API_URL.includes('https://script.google.com/macros/s/AKfycbwgzqmOlp3SKQWcuyQnDDA0e7K42-uKWXIxH3J5LrQ6_I1t4DqtpjUin16KHizBPOg/exec')) {
+      if (!GAS_API_URL || GAS_API_URL.includes('請貼上您的')) {
         throw new Error('尚未設定後端網址，請確認 GAS_API_URL 已填入部署網址。');
       }
       const res = await fetch(GAS_API_URL, {
